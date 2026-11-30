@@ -151,7 +151,7 @@ The `bm25s` index tokenizes the same title-plus-abstract corpus and removes Engl
 | `labels.json` | Portable export of the human judgments | 815 judgments |
 | `benchmark_results.json` | Full machine-readable benchmark output | 16 evaluated queries |
 
-`papers.db`, the FAISS files, and `bm25_index/` are local generated artifacts and are not committed. The smaller `*_1k` database/indexes and `faiss_phase2_check.index` are legacy demo/check artifacts; they are not used by the current application.
+`papers.db`, the FAISS files, and `bm25_index/` are local generated artifacts and are not committed. Legacy 1k demo databases/indexes and the temporary phase 2 check index were removed during cleanup; they are not needed by the current application.
 
 ## Search and ranking
 
@@ -433,7 +433,7 @@ The API's Benchmark tab runs the same `benchmark_runner.py` code path as `evalua
 | Evaluation and docs | CLI benchmark saved; label export generated; README result block and three UI screenshots generated |
 | Final project check | `status.py`: 12/12 done; unit tests: 16 passed; frontend production build completed |
 
-Phase output and smoke logs remain locally in the ignored `logs/` folder and are not included in Git. Summary artifacts include `benchmark_results.json`, `labels.json`, `docs/qualitative_checks.md`, and the screenshots; `index_stats.json` and the corpus/index files are local generated artifacts.
+Historical phase logs and browser profiles were removed during cleanup. Future runtime and smoke logs can be recreated under the ignored `logs/` folder. Summary artifacts include `benchmark_results.json`, `labels.json`, `docs/qualitative_checks.md`, and the screenshots; `index_stats.json` and the corpus/index files are local generated artifacts.
 
 ## Project files and generated artifacts
 

@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import random
 import sqlite3
-from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -284,10 +283,3 @@ def import_labels_json(connection: sqlite3.Connection, input_path: Path) -> int:
 def close_labels(connection: sqlite3.Connection) -> None:
     """Close a labels connection (helper for lifespan cleanup)."""
     connection.close()
-
-
-def export_from_file(
-    database_path: Path = Path("labels.db"), output_path: Path = Path("labels.json")
-) -> int:
-    with closing(connect_labels(database_path)) as connection:
-        return export_labels(connection, output_path)

@@ -31,7 +31,7 @@ source cleanup. `.gitignore` intentionally excludes most of them.
 | `papers.db` | Active Kaggle-derived corpus with 150,000 rows, dated 2018-01-01 through 2026-10-29. The other categories in the source data remain in the database; the importer selected cs.AI, cs.LG, and cs.CL papers. |
 | `faiss_local.index`, `faiss_bge.index` | Active MiniLM and BGE FAISS indexes, each validated at 150,000 vectors. |
 | `bm25_index/` | Active BM25 sparse index, validated with a 150,000-row SQLite ID mapping. |
-| `papers_1k.db`, `faiss_local_1k.index`, `faiss_phase2_check.index`, `bm25_index_1k/` | Older generated/demo/check artifacts. They are not used by the active app pipeline; retain as local files unless deliberately cleaning up backups. |
+| Legacy `*_1k` demo artifacts and `faiss_phase2_check.index` | Removed during cleanup; the active app uses the full corpus and indexes above. |
 | `emb_cache/` | Resumable embedding chunks used by `build_index.py`; useful during long indexing runs. |
 | `labels.db` | Human benchmark store with 16 query records, 16 persistent pools, and 815 real judgments (542 Relevant, 273 Not relevant). All pool candidates are judged. |
 | `.venv/`, `node_modules/`, `dist/`, `__pycache__/`, `.pytest_cache/` | Re-creatable environments, build products, and caches. They are not project source and are ignored by Git. |
@@ -40,11 +40,8 @@ source cleanup. `.gitignore` intentionally excludes most of them.
 
 - Do not delete `ingest.py`: it is a separate, smaller arXiv API ingestion
   option even though the README documents `ingest_kaggle.py` as the main path.
-- Do not delete the `*_1k` database or indexes without deciding that the
-  rollback copy is no longer needed.
-- `faiss_phase2_check.index` is the only listed artifact with no source
-  references. It is likely disposable, but it is a binary generated file and
-  should be removed only after confirming it is not needed as a local backup.
+- Re-create ignored caches, frontend build output, and logs as needed; they are
+  not required source or corpus data.
 - Source entrypoints remain in the root to preserve the documented commands
   (`python run.py`, `python build_index.py`, and `python evaluate.py`) and the
   `uvicorn main:app` import path. Shared runtime logic is already separated into

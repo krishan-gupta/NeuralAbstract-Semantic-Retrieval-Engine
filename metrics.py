@@ -45,16 +45,6 @@ def ndcg_at_k(
     return dcg_at_k(ranked_ids, relevant_ids, k) / ideal_dcg if ideal_dcg else 0.0
 
 
-def ranking_metrics(
-    ranked_ids: Sequence[str], relevant_ids: AbstractSet[str], k: int
-) -> dict[str, float]:
-    """Calculate Recall@K and NDCG@K together."""
-    return {
-        f"recall@{k}": recall_at_k(ranked_ids, relevant_ids, k),
-        f"ndcg@{k}": ndcg_at_k(ranked_ids, relevant_ids, k),
-    }
-
-
 def bootstrap_mean_ci(
     values: Sequence[float],
     *,
