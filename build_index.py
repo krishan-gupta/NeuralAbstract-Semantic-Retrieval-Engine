@@ -84,7 +84,6 @@ def save_chunk(path: Path, vectors: np.ndarray) -> None:
 
 def load_or_embed_chunks(
     documents: list[str],
-    ids: np.ndarray,
     provider: BaseEmbeddingProvider,
     cache_dir: Path,
     chunk_size: int,
@@ -187,7 +186,7 @@ def build_indexes(
         rng.choice(len(rows), size=min(5, len(rows)), replace=False)
     )
     chunk_paths, sample_vectors = load_or_embed_chunks(
-        documents, ids, embedder, cache_dir, chunk_size, sample_positions
+        documents, embedder, cache_dir, chunk_size, sample_positions
     )
 
     dense_index = faiss.IndexIDMap(faiss.IndexFlatIP(dimension))
