@@ -9,11 +9,65 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from metrics import bootstrap_mean_ci, ndcg_at_k, recall_at_k
+from metrics import bootstrap_mean_ci, ndcg_at_k, precision_at_k, recall_at_k
 from pool_builder import check_pool_coverage
 
 if TYPE_CHECKING:
     from search_engine import HybridSearchEngine
+
+
+CONCEPTUAL_QUERIES = frozenset(
+    {
+        "making large models run on phones",
+        "teaching ai to say it doesn't know",
+        "making neural networks smaller without losing accuracy",
+        "reducing hallucinations in chatbots",
+        "learning from very few examples",
+        "explaining why a model made a decision",
+        "training models without labeled data",
+        "ai that improves its own reasoning step by step",
+    }
+)
+
+
+def _query_type(query_text: str) -> str:
+    return "conceptual" if query_text.strip().lower() in CONCEPTUAL_QUERIES else "exact"
+
+
+def _paired_bootstrap_comparison(
+    per_query: list[dict[str, Any]],
+    hybrid_method: str,
+    metric: str,
+) -> dict[str, Any]:
+    """Compute paired wins/ties/losses and 95% bootstrap CI vs BM25."""
+    differences: list[float] = []
+    hybrid_wins = 0
+    ties = 0
+    bm25_wins = 0
+    for item in per_query:
+        bm25_score = float(item["methods"]["bm25"][metric])
+        hybrid_score = float(item["methods"][hybrid_method][metric])
+        difference = hybrid_score - bm25_score
+        differences.append(difference)
+        if difference > 1e-12:
+            hybrid_wins += 1
+        elif difference < -1e-12:
+            bm25_wins += 1
+        else:
+            ties += 1
+    mean, lower, upper = bootstrap_mean_ci(
+        differences, n_resamples=1000, confidence=0.95, seed=42
+    )
+    return {
+        "metric": metric,
+        "hybrid_wins": hybrid_wins,
+        "ties": ties,
+        "bm25_wins": bm25_wins,
+        "mean_difference": round(mean, 6),
+        "confidence_interval_95": [round(lower, 6), round(upper, 6)],
+        "bootstrap_resamples": 1000,
+        "seed": 42,
+    }
 
 
 def _ranked_arxiv_ids(engine: HybridSearchEngine, sqlite_ids: list[int]) -> list[str]:
@@ -89,6 +143,7 @@ def run_labeled_benchmark(
     ]
     sums: dict[str, dict[str, float]] = {
         name: {
+            **{f"precision@{k}": 0.0 for k in k_values},
             **{f"recall@{k}": 0.0 for k in k_values},
             **{f"ndcg@{k}": 0.0 for k in k_values},
             "latency_ms": 0.0,
@@ -97,7 +152,11 @@ def run_labeled_benchmark(
     }
     per_query: list[dict[str, Any]] = []
     for query_id, query_text, relevant in eligible:
-        item: dict[str, Any] = {"query": query_text, "methods": {}}
+        item: dict[str, Any] = {
+            "query": query_text,
+            "type": _query_type(query_text),
+            "methods": {},
+        }
         rankings: dict[str, list[str]] = {}
         searches = {"bm25": lambda query=query_text: engine.search_sparse(query, max_k)}
         for tag in tags:
@@ -116,10 +175,13 @@ def run_labeled_benchmark(
             method_result: dict[str, float] = {"latency_ms": round(latency_ms, 2)}
             sums[method_name]["latency_ms"] += latency_ms
             for k in k_values:
+                precision = precision_at_k(ranked, relevant, k)
                 recall = recall_at_k(ranked, relevant, k)
                 ndcg = ndcg_at_k(ranked, relevant, k)
+                method_result[f"precision@{k}"] = round(precision, 6)
                 method_result[f"recall@{k}"] = round(recall, 6)
                 method_result[f"ndcg@{k}"] = round(ndcg, 6)
+                sums[method_name][f"precision@{k}"] += precision
                 sums[method_name][f"recall@{k}"] += recall
                 sums[method_name][f"ndcg@{k}"] += ndcg
             item["methods"][method_name] = method_result
@@ -212,6 +274,36 @@ def run_labeled_benchmark(
         comparison["mean_difference"] = round(mean, 6)
         comparison["confidence_interval_95"] = [round(lower, 6), round(upper, 6)]
 
+    comparisons: dict[str, dict[str, Any]] = {}
+    for tag in tags:
+        hybrid_method = f"hybrid:{tag}"
+        comparisons[hybrid_method] = {
+            f"ndcg@{k}": _paired_bootstrap_comparison(per_query, hybrid_method, f"ndcg@{k}")
+            for k in k_values
+            if k in (5, 10)
+        }
+
+    by_query_type: dict[str, dict[str, Any]] = {}
+    for qtype in ("conceptual", "exact"):
+        subset = [item for item in per_query if item["type"] == qtype]
+        if not subset:
+            continue
+        by_query_type[qtype] = {
+            "num_queries": len(subset),
+            "methods": {
+                method_name: {
+                    metric: round(
+                        sum(float(item["methods"][method_name][metric]) for item in subset)
+                        / len(subset),
+                        6,
+                    )
+                    for k in k_values
+                    for metric in (f"precision@{k}", f"recall@{k}", f"ndcg@{k}")
+                }
+                for method_name in method_names
+            },
+        }
+
     return {
         "status": "ok",
         "num_queries": query_count,
@@ -219,8 +311,10 @@ def run_labeled_benchmark(
         "methods": methods,
         "lift_hybrid_vs_bm25": lift,
         "per_query": per_query,
+        "by_query_type": by_query_type,
         "pool_coverage": check_pool_coverage(engine, labels_connection),
         "timestamp": datetime.now(UTC).isoformat(),
         "zero_relevance_query_count": zero_relevance_query_count,
         "ndcg10_comparison": comparison,
+        "comparisons": comparisons,
     }

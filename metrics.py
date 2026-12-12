@@ -8,6 +8,20 @@ from collections.abc import Set as AbstractSet
 from math import log2
 
 
+def precision_at_k(
+    ranked_ids: Sequence[str], relevant_ids: AbstractSet[str], k: int
+) -> float:
+    """Return the fraction of top-K retrieved documents that are relevant."""
+    if k < 1:
+        raise ValueError("k must be at least 1")
+    top_k = ranked_ids[:k]
+    if not top_k or not relevant_ids:
+        return 0.0
+    relevant = set(relevant_ids)
+    hits = sum(1 for item_id in top_k if item_id in relevant)
+    return hits / k
+
+
 def recall_at_k(
     ranked_ids: Sequence[str], relevant_ids: AbstractSet[str], k: int
 ) -> float:

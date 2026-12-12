@@ -19,6 +19,7 @@ def _print_table(result: dict[str, Any], k_values: list[int]) -> None:
         return
     headings = (
         ["Method"]
+        + [f"P@{k}" for k in k_values]
         + [f"Recall@{k}" for k in k_values]
         + [f"NDCG@{k}" for k in k_values]
         + ["Latency ms"]
@@ -39,7 +40,8 @@ def _print_table(result: dict[str, Any], k_values: list[int]) -> None:
     )
     print(border)
     for name, scores in result["methods"].items():
-        values = [scores[f"recall@{k}"] for k in k_values]
+        values = [scores[f"precision@{k}"] for k in k_values]
+        values += [scores[f"recall@{k}"] for k in k_values]
         values += [scores[f"ndcg@{k}"] for k in k_values]
         cells = [name.ljust(widths[0])] + [
             f"{value:.4f}".rjust(width) for value, width in zip(values, widths[1:-1])
@@ -55,18 +57,16 @@ def _print_table(result: dict[str, Any], k_values: list[int]) -> None:
                 for metric, value in metrics.items()
             )
         )
-    comparison = result.get("ndcg10_comparison", {})
-    interval = comparison.get("confidence_interval_95")
-    if interval:
-        print(
-            "NDCG@10 wins/ties/losses (Hybrid local vs BM25): "
-            f"{comparison['hybrid_wins']}/{comparison['ties']}/{comparison['bm25_wins']}"
-        )
-        print(
-            "Mean NDCG@10 difference (95% bootstrap CI): "
-            f"{comparison['mean_difference']:+.4f} "
-            f"[{interval[0]:+.4f}, {interval[1]:+.4f}]"
-        )
+    for method_name, metrics_map in result.get("comparisons", {}).items():
+        for metric_name, comp in metrics_map.items():
+            ci = comp.get("confidence_interval_95")
+            if ci:
+                print(
+                    f"{metric_name.upper()} ({method_name} vs BM25): "
+                    f"W/T/L={comp['hybrid_wins']}/{comp['ties']}/{comp['bm25_wins']}, "
+                    f"mean_diff={comp['mean_difference']:+.4f} "
+                    f"95% CI [{ci[0]:+.4f}, {ci[1]:+.4f}]"
+                )
     coverage = result.get("pool_coverage", {})
     if coverage.get("warning"):
         print(

@@ -1,6 +1,6 @@
 import pytest
 
-from metrics import bootstrap_mean_ci, ndcg_at_k, recall_at_k
+from metrics import bootstrap_mean_ci, ndcg_at_k, precision_at_k, recall_at_k
 
 
 def test_perfect_ranking_has_ndcg_one() -> None:
@@ -26,6 +26,14 @@ def test_fewer_results_than_cutoff() -> None:
 
 def test_bootstrap_interval_is_exact_for_constant_paired_differences() -> None:
     assert bootstrap_mean_ci([0.25, 0.25, 0.25], seed=7) == (0.25, 0.25, 0.25)
+
+
+def test_precision_at_k() -> None:
+    retrieved = ["p1", "p2", "p3", "p4", "p5"]
+    relevant = {"p1", "p3", "p5", "p9"}
+    assert precision_at_k(retrieved, relevant, 5) == pytest.approx(0.6)
+    assert precision_at_k(retrieved, set(), 5) == 0.0
+    assert precision_at_k([], relevant, 5) == 0.0
 
 
 def test_bootstrap_interval_is_reproducible() -> None:
