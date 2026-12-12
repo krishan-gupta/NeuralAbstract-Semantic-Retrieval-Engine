@@ -21,10 +21,12 @@ NeuralAbstract runs both and merges the rankings so you get:
 
 ### Interface Preview
 
-![Side-by-Side Compare Mode](docs/screenshots/compare-mode.png)
+<img src="docs/screenshots/compare-mode.png" alt="Side-by-Side Compare Mode" width="650" />
+
 *Side-by-side comparison of Hybrid RRF and BM25 results with overlap analysis.*
 
-![Benchmark Dashboard](docs/screenshots/benchmark-tab.png)
+<img src="docs/screenshots/benchmark-tab.png" alt="Benchmark Dashboard" width="650" />
+
 *Built-in evaluation dashboard tracking NDCG@K, Recall@K, and query latency.*
 
 ## Dataset & Pipeline
